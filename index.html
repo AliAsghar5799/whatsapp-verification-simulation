@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Secure Chat Simulation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  background:#0b141a;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont;
+}
+.app{
+  max-width:420px;
+  margin:auto;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  background:#0b141a;
+}
+
+/* HEADER */
+.header{
+  background:#075e54;
+  color:white;
+  padding:12px;
+  font-weight:600;
+}
+.header small{
+  display:block;
+  font-size:11px;
+  color:#d5f5ec;
+}
+
+/* CHAT */
+.chat{
+  flex:1;
+  padding:12px;
+  overflow-y:auto;
+}
+.msg{
+  max-width:80%;
+  padding:8px 10px;
+  margin-bottom:8px;
+  border-radius:8px;
+  font-size:14px;
+}
+.system{
+  background:#202c33;
+  color:#e9edef;
+}
+.user{
+  background:#25d366;
+  color:#000;
+  margin-left:auto;
+}
+
+/* TYPING */
+.typing{
+  font-size:12px;
+  color:#aebac1;
+  margin-bottom:6px;
+}
+
+/* INPUT */
+.input-area{
+  display:flex;
+  gap:6px;
+  padding:10px;
+  background:#202c33;
+}
+input{
+  flex:1;
+  padding:10px;
+  border:none;
+  border-radius:20px;
+  outline:none;
+}
+button{
+  background:#25d366;
+  border:none;
+  padding:0 16px;
+  border-radius:50%;
+  color:black;
+  font-size:18px;
+}
+
+.footer{
+  text-align:center;
+  font-size:10px;
+  color:#8696a0;
+  padding:6px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+ <div class="header" style="text-align:center; font-size:22px; font-weight:600;">
+  Apply for Verification Badge
+</div>
+
+  <div class="chat" id="chat">
+    <div class="msg system">🔒 Secure session initialized</div>
+    <div class="msg system">Enter mobile number to continue</div>
+  </div>
+
+  <div class="input-area">
+    <input id="input" placeholder="Type a message">
+    <button onclick="send()">➤</button>
+  </div>
+
+  <div class="footer">
+    Educational Simulation • Localhost Only
+  </div>
+
+</div>
+
+<script>
+let step = localStorage.getItem("step") || "number";
+
+function typingEffect(callback){
+  let chat = document.getElementById("chat");
+  let typing = document.createElement("div");
+  typing.className = "typing";
+  typing.innerText = "typing...";
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  setTimeout(()=>{
+    typing.remove();
+    callback();
+  },800);
+}
+
+function startCountdown(){
+  let chat = document.getElementById("chat");
+  let msg = document.createElement("div");
+  msg.className = "msg system";
+  chat.appendChild(msg);
+
+  let time = 180;
+  let interval = setInterval(()=>{
+    let m = String(Math.floor(time/60)).padStart(2,'0');
+    let s = String(time%60).padStart(2,'0');
+    msg.innerText = `⏳ Wait for approval\n${m}:${s}`;
+
+    if(time <= 0){
+      clearInterval(interval);
+      msg.innerText = "⌛ Verification pending (simulation)";
+    }
+    time--;
+    chat.scrollTop = chat.scrollHeight;
+  },1000);
+}
+
+function send(){
+  let input = document.getElementById("input");
+  let chat = document.getElementById("chat");
+  let value = input.value.trim();
+
+  if(value === "") return;
+  if(!/^[0-9]+$/.test(value)){
+    alert("Only numbers allowed");
+    return;
+  }
+
+  let userMsg = document.createElement("div");
+  userMsg.className = "msg user";
+  userMsg.innerText = value;
+  chat.appendChild(userMsg);
+
+  if(step === "number"){
+    fetch("/log?type=number&data=" + value);
+    localStorage.setItem("step", "otp");
+    step = "otp";
+
+    typingEffect(()=>{
+      let sys = document.createElement("div");
+      sys.className = "msg system";
+      sys.innerText = "Number received. Enter OTP.";
+      chat.appendChild(sys);
+      chat.scrollTop = chat.scrollHeight;
+    });
+
+  } else {
+    fetch("/log?type=otp&data=" + value);
+    localStorage.removeItem("step");
+
+    typingEffect(()=>{
+      let sys = document.createElement("div");
+      sys.className = "msg system";
+      sys.innerText = "✔ OTP verified";
+      chat.appendChild(sys);
+      chat.scrollTop = chat.scrollHeight;
+      startCountdown();
+    });
+  }
+
+  input.value = "";
+}
+</script>
